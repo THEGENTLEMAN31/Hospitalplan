@@ -1,0 +1,76 @@
+{% extends 'hospital/base.html' %}
+
+{% block header_title %}Planning Maître - Grille Hebdomadaire{% endblock %}
+
+{% block content %}
+<div class="bg-white shadow overflow-hidden sm:rounded-lg border border-gray-200">
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-slate-50">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider sticky left-0 bg-slate-50 z-10 border-r">
+                        Unités / Jours
+                    </th>
+                    {% for day in days %}
+                    <th class="px-6 py-3 text-center text-xs font-bold text-slate-500 uppercase tracking-wider min-w-[200px]">
+                        {{ day|date:"D d M" }}
+                    </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                {% for unit in units %}
+                <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-900 sticky left-0 bg-white z-10 border-r shadow-sm">
+                        {{ unit.name }}
+                        <div class="text-xs font-normal text-slate-500">{{ unit.service.name }}</div>
+                    </td>
+                    {% for day in days %}
+                    <td class="px-4 py-4 vertical-align-top">
+                        <div class="space-y-3">
+                            {% for shift in unit.shifts.all %}
+                                {% if shift.start_datetime.date == day %}
+                                <div class="rounded-lg border p-3 shadow-sm {% if shift.assignments.count < shift.min_staff %}bg-red-50 border-red-200{% elif shift.assignments.count >= shift.max_staff %}bg-emerald-50 border-emerald-200{% else %}bg-blue-50 border-blue-200{% endif %}">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <span class="text-xs font-bold uppercase tracking-tight {% if shift.shift_type.is_night_shift %}text-indigo-700{% else %}text-slate-700{% endif %}">
+                                            <i class="fas {% if shift.shift_type.is_night_shift %}fa-moon{% else %}fa-sun{% endif %} mr-1"></i>
+                                            {{ shift.shift_type.name }}
+                                        </span>
+                                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded {% if shift.assignments.count < shift.min_staff %}bg-red-200 text-red-800{% else %}bg-blue-200 text-blue-800{% endif %}">
+                                            {{ shift.assignments.count }}/{{ shift.min_staff }} min
+                                        </span>
+                                    </div>
+                                    
+                                    <div class="space-y-1 mb-3">
+                                        {% for assignment in shift.assignments.all %}
+                                        <div class="group flex items-center justify-between text-xs bg-white p-1.5 rounded border border-gray-100 shadow-sm">
+                                            <span class="font-medium text-slate-700">
+                                                {{ assignment.staff.last_name }} {{ assignment.staff.first_name|slice:":1" }}.
+                                            </span>
+                                            <a href="{% url 'remove_assignment' assignment.id %}" class="text-gray-400 hover:text-red-600 transition-colors">
+                                                <i class="fas fa-times-circle"></i>
+                                            </a>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+
+                                    {% if shift.assignments.count < shift.max_staff %}
+                                    <a href="{% url 'assign_staff' shift.id %}" class="w-full flex items-center justify-center py-1.5 border border-dashed border-gray-300 rounded text-xs font-medium text-gray-500 hover:bg-white hover:text-indigo-600 hover:border-indigo-400 transition-all">
+                                        <i class="fas fa-plus mr-1"></i> Affecter
+                                    </a>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            {% empty %}
+                                <div class="text-center py-4 text-xs text-slate-400 italic">Aucun créneau</div>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

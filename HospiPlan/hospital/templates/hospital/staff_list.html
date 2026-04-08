@@ -1,0 +1,71 @@
+{% extends 'hospital/base.html' %}
+
+{% block header_title %}Gestion du Personnel{% endblock %}
+
+{% block content %}
+<div class="sm:flex sm:items-center sm:justify-between mb-8">
+    <div class="sm:flex-auto">
+        <p class="mt-2 text-sm text-slate-700">Liste exhaustive des soignants actifs et inactifs.</p>
+    </div>
+    <div class="mt-4 sm:mt-0 sm:ml-16 sm:flex-none">
+        <a href="{% url 'staff_create' %}" class="inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all">
+            <i class="fas fa-plus mr-2"></i> Ajouter un soignant
+        </a>
+    </div>
+</div>
+
+<div class="bg-white shadow overflow-hidden sm:rounded-lg border border-gray-200">
+    <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-slate-50">
+            <tr>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Nom</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Rôles</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Spécialités</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Statut</th>
+                <th class="px-6 py-3 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Actions</th>
+            </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+            {% for staff in staff_members %}
+            <tr class="hover:bg-slate-50 transition-colors">
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 h-10 w-10 bg-indigo-100 rounded-full flex items-center justify-center">
+                            <span class="text-indigo-700 font-bold">{{ staff.first_name|slice:":1" }}{{ staff.last_name|slice:":1" }}</span>
+                        </div>
+                        <div class="ml-4">
+                            <div class="text-sm font-bold text-slate-900">{{ staff.last_name }} {{ staff.first_name }}</div>
+                            <div class="text-xs text-slate-500">{{ staff.email }}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    {% for role in staff.roles.all %}
+                        <span class="px-2 py-1 text-[10px] font-bold bg-slate-100 text-slate-700 rounded-full mr-1">{{ role.name }}</span>
+                    {% endfor %}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    {% for spec in staff.specialties.all %}
+                        <span class="px-2 py-1 text-[10px] font-bold bg-blue-50 text-blue-700 rounded-full mr-1">{{ spec.name }}</span>
+                    {% endfor %}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm">
+                    {% if staff.is_active %}
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                            Actif
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                            Inactif
+                        </span>
+                    {% endif %}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                    <a href="{% url 'staff_edit' staff.id %}" class="text-indigo-600 hover:text-indigo-900"><i class="fas fa-edit"></i> Modifier</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

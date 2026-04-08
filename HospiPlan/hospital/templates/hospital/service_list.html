@@ -1,0 +1,43 @@
+{% extends 'hospital/base.html' %}
+
+{% block title %}Liste des Services{% endblock %}
+
+{% block content %}
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h1>Services & Unités de Soin</h1>
+        <a href="/admin/hospital/service/add/" class="btn">+ Ajouter un service</a>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Service</th>
+                <th>Responsable (Manager)</th>
+                <th>Capacité (Lits)</th>
+                <th>Criticité</th>
+                <th>Unités</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for service in services %}
+            <tr>
+                <td><strong>{{ service.name }}</strong></td>
+                <td>{{ service.manager|default:"Non assigné" }}</td>
+                <td>{{ service.bed_capacity }}</td>
+                <td>Niveau {{ service.criticality_level }}</td>
+                <td>
+                    {% for unit in service.units.all %}
+                        <span class="status" style="background: #eee;">{{ unit.name }}</span>
+                    {% empty %}
+                        <small>Aucune unité</small>
+                    {% endfor %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" style="text-align: center; padding: 2rem;">Aucun service configuré.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends 'hospital/base.html' %}
+
+{% block header_title %}Tableau de Bord Stratégique{% endblock %}
+
+{% block content %}
+<!-- Statistiques Clés -->
+<div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 mb-8">
+    <div class="bg-white overflow-hidden shadow-sm rounded-xl border border-slate-200">
+        <div class="p-5">
+            <div class="flex items-center">
+                <div class="flex-shrink-0 bg-blue-100 rounded-lg p-3 text-blue-600">
+                    <i class="fas fa-users-cog text-xl"></i>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-slate-500 truncate uppercase tracking-wider">Effectif Actif</dt>
+                        <dd class="flex items-baseline">
+                            <div class="text-2xl font-bold text-slate-900">{{ active_staff }}</div>
+                            <div class="ml-2 text-xs font-semibold text-slate-400">/ {{ total_staff }} total</div>
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white overflow-hidden shadow-sm rounded-xl border border-slate-200">
+        <div class="p-5">
+            <div class="flex items-center">
+                <div class="flex-shrink-0 bg-emerald-100 rounded-lg p-3 text-emerald-600">
+                    <i class="fas fa-hospital-alt text-xl"></i>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-slate-500 truncate uppercase tracking-wider">Services</dt>
+                        <dd class="text-2xl font-bold text-slate-900">{{ total_services }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white overflow-hidden shadow-sm rounded-xl border border-slate-200">
+        <div class="p-5">
+            <div class="flex items-center">
+                <div class="flex-shrink-0 bg-indigo-100 rounded-lg p-3 text-indigo-600">
+                    <i class="fas fa-clipboard-list text-xl"></i>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-slate-500 truncate uppercase tracking-wider">Gardes du jour</dt>
+                        <dd class="text-2xl font-bold text-slate-900">{{ total_shifts }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white overflow-hidden shadow-sm rounded-xl border border-slate-200">
+        <div class="p-5">
+            <div class="flex items-center">
+                <div class="flex-shrink-0 bg-amber-100 rounded-lg p-3 text-amber-600">
+                    <i class="fas fa-user-slash text-xl"></i>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-slate-500 truncate uppercase tracking-wider">Absences en cours</dt>
+                        <dd class="text-2xl font-bold text-slate-900">{{ active_absences }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Accès Rapides -->
+<div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+    <h3 class="text-lg font-bold text-slate-800 mb-6">Actions Opérationnelles</h3>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <a href="{% url 'planning_grid' %}" class="group p-6 bg-slate-50 border border-slate-200 rounded-xl hover:bg-indigo-600 hover:border-indigo-600 transition-all">
+            <div class="flex items-center mb-4">
+                <div class="p-3 bg-white rounded-lg text-indigo-600 group-hover:bg-indigo-500 group-hover:text-white shadow-sm transition-all">
+                    <i class="fas fa-calendar-check text-xl"></i>
+                </div>
+                <span class="ml-4 font-bold text-slate-900 group-hover:text-white">Gérer le Planning</span>
+            </div>
+            <p class="text-sm text-slate-500 group-hover:text-indigo-100 italic">Visualiser et affecter les soignants aux unités de soins.</p>
+        </a>
+
+        <a href="{% url 'absence_create' %}" class="group p-6 bg-slate-50 border border-slate-200 rounded-xl hover:bg-amber-600 hover:border-amber-600 transition-all">
+            <div class="flex items-center mb-4">
+                <div class="p-3 bg-white rounded-lg text-amber-600 group-hover:bg-amber-500 group-hover:text-white shadow-sm transition-all">
+                    <i class="fas fa-user-clock text-xl"></i>
+                </div>
+                <span class="ml-4 font-bold text-slate-900 group-hover:text-white">Déclarer une Absence</span>
+            </div>
+            <p class="text-sm text-slate-500 group-hover:text-amber-100 italic">Enregistrer un congé, une maladie ou une formation.</p>
+        </a>
+
+        <a href="{% url 'staff_list' %}" class="group p-6 bg-slate-50 border border-slate-200 rounded-xl hover:bg-emerald-600 hover:border-emerald-600 transition-all">
+            <div class="flex items-center mb-4">
+                <div class="p-3 bg-white rounded-lg text-emerald-600 group-hover:bg-emerald-500 group-hover:text-white shadow-sm transition-all">
+                    <i class="fas fa-id-card text-xl"></i>
+                </div>
+                <span class="ml-4 font-bold text-slate-900 group-hover:text-white">Ressources Humaines</span>
+            </div>
+            <p class="text-sm text-slate-500 group-hover:text-emerald-100 italic">Consulter la liste du personnel et gérer les compétences.</p>
+        </a>
+    </div>
+</div>
+{% endblock %}

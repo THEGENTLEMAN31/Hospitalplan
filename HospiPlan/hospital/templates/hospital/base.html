@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full bg-gray-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HospiPlan - Gestion Hospitalière</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="h-full">
+    <div class="min-h-full">
+        <!-- Sidebar -->
+        <div class="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
+            <div class="flex flex-col flex-grow bg-slate-900 pt-5 pb-4 overflow-y-auto">
+                <div class="flex items-center flex-shrink-0 px-4 mb-8">
+                    <i class="fas fa-hospital-symbol text-blue-400 text-3xl mr-3"></i>
+                    <span class="text-white text-xl font-bold tracking-tight text-blue-50">HOSPIPLAN</span>
+                </div>
+                <nav class="mt-5 flex-1 px-2 space-y-1">
+                    <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %} group flex items-center px-2 py-3 text-sm font-medium rounded-lg transition-all">
+                        <i class="fas fa-chart-pie mr-3 text-lg w-6"></i>
+                        Tableau de bord
+                    </a>
+                    <a href="{% url 'planning_grid' %}" class="{% if request.resolver_match.url_name == 'planning_grid' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %} group flex items-center px-2 py-3 text-sm font-medium rounded-lg transition-all">
+                        <i class="fas fa-calendar-alt mr-3 text-lg w-6"></i>
+                        Planning Maître
+                    </a>
+                    <a href="{% url 'staff_list' %}" class="{% if request.resolver_match.url_name == 'staff_list' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %} group flex items-center px-2 py-3 text-sm font-medium rounded-lg transition-all">
+                        <i class="fas fa-user-md mr-3 text-lg w-6"></i>
+                        Personnel
+                    </a>
+                    <a href="{% url 'service_list' %}" class="{% if request.resolver_match.url_name == 'service_list' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %} group flex items-center px-2 py-3 text-sm font-medium rounded-lg transition-all">
+                        <i class="fas fa-hospital mr-3 text-lg w-6"></i>
+                        Services & Unités
+                    </a>
+                    <a href="{% url 'absence_list' %}" class="{% if request.resolver_match.url_name == 'absence_list' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %} group flex items-center px-2 py-3 text-sm font-medium rounded-lg transition-all">
+                        <i class="fas fa-user-clock mr-3 text-lg w-6"></i>
+                        Absences
+                    </a>
+                </nav>
+            </div>
+        </div>
+
+        <div class="lg:pl-64 flex flex-col flex-1">
+            <!-- Header -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+                    <h2 class="font-semibold text-xl text-slate-800 leading-tight">
+                        {% block header_title %}{% endblock %}
+                    </h2>
+                    <div class="flex items-center space-x-4">
+                        <span class="text-sm text-slate-500">{% now "d F Y" %}</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <main class="flex-1">
+                <div class="py-6">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        {% if messages %}
+                            <div class="mb-6 space-y-2">
+                            {% for message in messages %}
+                                <div class="rounded-lg p-4 flex items-center {% if message.tags == 'error' %}bg-red-50 text-red-700 border border-red-200{% else %}bg-emerald-50 text-emerald-700 border border-emerald-200{% endif %} shadow-sm">
+                                    <i class="fas {% if message.tags == 'error' %}fa-exclamation-circle{% else %}fa-check-circle{% endif %} mr-3"></i>
+                                    <span class="font-medium">{{ message }}</span>
+                                </div>
+                            {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        {% block content %}{% endblock %}
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+</body>
+</html>

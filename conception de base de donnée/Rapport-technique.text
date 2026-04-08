@@ -1,0 +1,166 @@
+Rapport Technique Exhaustif : Système de Planification HospiPlan (Hôpital Al Amal)
+
+1. Introduction et Étude de Contexte
+
+Contexte de l'Hôpital Al Amal
+
+L’Hôpital Al Amal est une infrastructure de santé critique opérant en flux tendu 24h/24 et 7j/7. Son organisation complexe repose sur la coordination de 6 services distincts (Urgences, Cardiologie, Pédiatrie, etc.) répartis sur plusieurs sites. La gestion humaine concerne plus de 80 soignants présentant des profils hétérogènes (médecins, infirmiers, aides-soignants, stagiaires) soumis à des contraintes légales et médicales divergentes.
+
+Problématique Actuelle
+
+La gestion actuelle repose sur des tableurs manuels, une méthode obsolète engendrant :
+
+* Risques sanitaires : Erreurs de couverture et non-respect des certifications critiques.
+* Conflits RH : Surcharges de travail perçues comme injustes et non-respect des repos légaux.
+* Inéfficacité opérationnelle : Un temps administratif colossal dédié à la résolution de conflits de planning au détriment du soin.
+
+Objectifs du Projet
+
+Le projet HospiPlan vise à industrialiser la planification via une solution numérique rigoureuse. L'objectif est de garantir un planning 100 % conforme à la loi, tout en optimisant l'équité et la satisfaction du personnel via des algorithmes d'aide à la décision.
+
+Philosophie de Développement
+
+Nous adoptons une approche de cahier des charges évolutif. Le système est conçu de manière modulaire, où chaque phase (Données -> API -> Optimisation) consolide les fondations de la précédente. L'architecture privilégie la robustesse du modèle de données et la séparation stricte des préoccupations (Separation of Concerns).
+
+
+--------------------------------------------------------------------------------
+
+
+2. Phase 01 : Fondations et Modélisation Relationnelle
+
+Analyse du Domaine Métier
+
+La modélisation initiale doit capturer la complexité d'un environnement hospitalier de 80+ soignants sans simplification excessive.
+
+Exigences Fonctionnelles (F-01 à F-10)
+
+* F-01 Personnel et Spécialités : Gestion des grades et hiérarchies.
+  * Enjeux : Pour représenter la hiérarchie des spécialités (ex: la Réanimation est une sous-spécialité de l'Anesthésie), nous préconisons un patron Adjacency List (clé étrangère parent_id sur la table Specialites) ou Nested Sets pour des requêtes de lecture plus performantes sur les arbres profonds.
+* F-02 Contrats et Temporalité : Gestion des successions de contrats (CDI, CDD, Intérim).
+  * Enjeux : Application du Temporal Property Pattern. Au lieu d'écraser les données, nous utilisons des bornes temporelles (date_debut, date_fin) pour historiser les quotas d'heures et les droits aux gardes de nuit attachés à chaque période contractuelle.
+* F-03 Certifications et Dépendances : Suivi des habilitations critiques (ex: Réanimation Cardio-pulmonaire).
+  * Enjeux : Modélisation d'une relation d'auto-référence "Prélève" pour les prérequis (une certification A nécessite la B) et une table de jointure Obtention_Certif incluant les dates d'expiration.
+* F-04 Services et Unités : Structure organisationnelle et criticité.
+  * Enjeux : Distinction nette entre l'entité Service (administratif) et Unite_Soins (opérationnel) pour permettre des suivis de sous-effectifs par unité géographique.
+* F-05 Types de gardes et Besoins : Définition des vacations (Jour, Nuit, Astreinte).
+  * Enjeux : Modélisation des besoins variables par une table de Profils_Besoins permettant de définir des effectifs cibles selon le jour (semaine vs week-end) ou la saisonnalité.
+* F-06 Absences et Disponibilités : Congés et maladies.
+  * Enjeux : Distinction entre date_fin_previsionnelle et realisee. L'interrogation doit porter sur l'absence d'intersection entre la plage de garde et les plages d'absences.
+* F-07 Préférences et Contraintes : Désidérata du personnel.
+  * Enjeux : Distinction structurelle via un booléen est_imperatif. Les préférences (est_imperatif = false) alimentent la fonction objectif (Phase 3), tandis que les contraintes (true) bloquent l'affectation (Phase 2).
+* F-08 Charge Patiente et Dotation : Dynamique de sur-activité.
+  * Enjeux : Stockage de la charge comme entité propre Releve_Occupation quotidienne pour découpler la charge réelle de la planification théorique.
+* F-09 Prêts inter-services : Flexibilité de la main-d'œuvre.
+  * Enjeux : Utilisation d'un type d'affectation spécifique avec clé étrangère vers le Service_Origine et le Service_Accueil.
+* F-10 Règles Légales Configurables : Paramétrage sans code.
+  * Enjeux : Utilisation d'une table Regles_Metier ou d'un champ JSONB pour stocker les seuils (ex: 11h de repos) afin de permettre une mise à jour réglementaire par simple requête SQL sans redéploiement.
+
+Spécifications du Schéma et Référentiel SQL
+
+Le schéma est normalisé en 3NF pour éviter toute anomalie de mise à jour. Nous privilégions l'intégrité référentielle forte via des contraintes CHECK (ex: date_fin > date_debut).
+
+ID	Objectif métier	Complexité & Logique SQL
+Q-01	Disponibilité qualifiée	Élevée : Jointure de 5+ tables (Soignants, Absences, Certifications, Postes, Habilitations). Nécessite une LEFT JOIN sur les absences avec filtre IS NULL pour exclure les indisponibles.
+Q-02	Heures effectives	Moyenne : Agrégation (SUM) avec jointure sur les contrats pour valider le respect du prorata (temps partiel).
+Q-03	Postes non couverts	Élevée : Utilisation d'une EXCEPT ou NOT EXISTS entre les besoins théoriques et les affectations réelles.
+Q-04	Rapport d'équité	Élevée : Utilisation de Window Functions (OVER PARTITION BY) pour calculer la moyenne et l'écart-type (STDDEV) par grade.
+Q-05	Alerte certifications	Simple : Filtre sur date_expiration < CURRENT_DATE + 30.
+Q-06	Analyse sur-activité	Moyenne : Jointure entre Releve_Occupation et Affectations filtrée par seuil.
+Q-07	Historique des prêts	Moyenne : Filtrage sur le type d'affectation "Prêt".
+
+Livrables de la Phase 1
+
+* ERD & SQL : Schéma complet, dictionnaire de données et scripts DDL (PostgreSQL recommandé pour le support JSONB).
+* Population : Jeu de données de 80+ soignants répartis sur les 6 services.
+
+
+--------------------------------------------------------------------------------
+
+
+3. Phase 02 : Backend, Frontend et Gestion des Contraintes Dures
+
+Architecture Technique
+
+* Backend : FastAPI ou Django REST Framework. La logique de validation doit être centralisée dans une Service Layer pour garantir que les règles s'appliquent identiquement via l'API ou les scripts automatiques.
+* Frontend : React avec gestion d'état pour les formulaires d'affectation complexes.
+* Sécurité : Authentification par JWT avec gestion des Refresh Tokens. Les permissions sont gérées par rôle (ex: un chef de service ne peut modifier que son périmètre).
+
+Logique des Contraintes Dures (Validation Impérative)
+
+Toute tentative d'affectation (POST /affectations/) doit valider les 8 règles suivantes :
+
+1. Non-chevauchement : Validation d'absence d'intersection temporelle.
+2. Validité des Certifications : Vérification de la possession et de la non-expiration.
+3. Repos minimal post-nuit : Seuil de repos (ex: 11h) calculé entre la fin de la garde N et le début de N+1.
+4. Seuil de sécurité : Blocage de la suppression d'une affectation si l'effectif tombe sous le minimum critique.
+5. Admissibilité Contractuelle : Vérification de l'éligibilité (ex: interdiction des nuits pour les stagiaires).
+6. Interdiction durant absence : Priorité absolue aux dates d'absence validées.
+7. Plafond hebdomadaire : Calcul du cumul d'heures sur la semaine glissante.
+8. Respect des impératifs F-07 : Blocage des créneaux déclarés comme "interdits".
+
+Livrables de la Phase 2
+
+* Backend & Frontend : Application CRUD complète avec interface de gestion des soignants et postes.
+* Audit Logs : Implémentation d'une table de journalisation traçant chaque création/modification d'affectation (Qui, Quand, Ancienne valeur).
+
+
+--------------------------------------------------------------------------------
+
+
+4. Phase 03 : Planification Automatique et Optimisation
+
+Problématique Algorithmique
+
+La planification hospitalière est un problème NP-difficile (proche du Nurse Scheduling Problem). Une recherche exhaustive est impossible. Nous utilisons une approche par Heuristique Gloutonne pour garantir une solution admissible en temps réel.
+
+Fonction Objectif et Score de Qualité
+
+L'objectif est de minimiser un score de pénalité S. S = \sum (Poids_{i} \times Violation_{i}) Où chaque violation d'une contrainte molle (ex: préférence non respectée) augmente le score. Un score de 0 représente le planning idéal.
+
+Heuristique de Génération : "Least-loaded" (Moins chargé)
+
+Pour garantir l'équité (minimisation de l'écart-type), le moteur suit ce pseudo-algorithme :
+
+1. Identifier les créneaux vides chronologiquement.
+2. Pour chaque créneau, filtrer la liste des soignants "admissibles" (ceux qui respectent 100% des contraintes dures).
+3. Parmi les admissibles, sélectionner le soignant ayant le cumul d'heures le plus faible sur la période (Heuristique Least-loaded).
+4. En cas d'égalité, choisir celui dont l'affectation minimise les pénalités des contraintes molles (nuits consécutives, préférences F-07, stabilité de service).
+
+Catalogue des Contraintes Molles
+
+1. Nuits consécutives : Pénalité exponentielle au-delà de 2 nuits.
+2. Satisfaction F-07 : Pénalité si un créneau "déconseillé" est affecté.
+3. Équité de charge : Minimisation de l'écart-type des heures travaillées par grade.
+4. Stabilité : Préférence pour le maintien dans le service habituel.
+5. Ratio Week-ends : Équilibrage sur un horizon de 12 semaines.
+6. Adaptation : Pénalité si affectation dans un service "nouveau" sans historique.
+7. Continuité : Favoriser l'affectation du même soignant sur des jours consécutifs dans la même unité.
+
+Livrables de la Phase 3
+
+* Moteur de génération : Point de terminaison /generate produisant un planning complet.
+* Dashboard de Qualité : Visualisation du score global et des alertes sur les postes non pourvus.
+
+
+--------------------------------------------------------------------------------
+
+
+5. Pistes de Réflexion et Analyse Critique
+
+Analyse Architecturale
+
+* Normalisation vs Performance : Bien que la 3NF soit requise pour l'intégrité, la requête Q-01 (disponibilité) peut devenir coûteuse. Nous recommandons l'utilisation d'Index Partiels sur les absences et les certifications actives pour accélérer les jointures.
+* Design Patterns : L'usage du Temporal Property Pattern est indispensable pour éviter les régressions historiques lors du changement de contrat d'un soignant.
+* Évolutivité : L'exigence F-10 est le cœur de la maintenance. Stocker les règles comme données (Policy-as-Data) permet à l'Hôpital Al Amal d'évoluer sans intervention technique lors des futures négociations syndicales.
+
+
+--------------------------------------------------------------------------------
+
+
+6. Annexes
+
+Ressources Documentaires
+
+* SQL : Documentation PostgreSQL (JSONB, Window Functions), Use The Index, Luke (M. Winand).
+* Architecture & Web : Martin Fowler (Temporal Patterns), Documentation FastAPI, JWT.io.
+* Algorithmique : Introduction aux CSP (Constraint Satisfaction Problems), Notation Big-O, pytest pour les tests de non-régression des règles de calcul.

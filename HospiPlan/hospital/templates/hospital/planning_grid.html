@@ -3,6 +3,37 @@
 {% block header_title %}Planning Maître - Grille Hebdomadaire{% endblock %}
 
 {% block content %}
+<div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div class="flex items-center space-x-4">
+        <div class="bg-indigo-600 px-4 py-2 rounded-lg shadow-sm">
+            <span class="text-indigo-100 text-xs font-bold uppercase tracking-wider block">Période</span>
+            <span class="text-white font-bold">{{ days|first|date:"d M" }} au {{ days|last|date:"d M Y" }}</span>
+        </div>
+        
+        <div class="bg-white border border-slate-200 px-4 py-2 rounded-lg shadow-sm">
+            <span class="text-slate-500 text-xs font-bold uppercase tracking-wider block">Indice de Qualité</span>
+            <div class="flex items-center">
+                <span class="text-xl font-black text-slate-900 mr-2">85/100</span>
+                <div class="w-24 bg-gray-200 rounded-full h-2">
+                    <div class="bg-emerald-500 h-2 rounded-full" style="width: 85%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="flex space-x-3">
+        <form action="{% url 'generate_planning' %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-bold rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors">
+                <i class="fas fa-sync-alt mr-2"></i> Régénérer le Planning
+            </button>
+        </form>
+        <a href="{% url 'export_planning_pdf' %}" class="inline-flex items-center px-4 py-2 border border-slate-300 text-sm font-bold rounded-md shadow-sm text-slate-700 bg-white hover:bg-slate-50 transition-colors">
+            <i class="fas fa-download mr-2"></i> Export PDF
+        </a>
+    </div>
+</div>
+
 <div class="bg-white shadow overflow-hidden sm:rounded-lg border border-gray-200">
     <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
@@ -47,14 +78,16 @@
                                             <span class="font-medium text-slate-700">
                                                 {{ assignment.staff.last_name }} {{ assignment.staff.first_name|slice:":1" }}.
                                             </span>
+                                            {% if not export_mode %}
                                             <a href="{% url 'remove_assignment' assignment.id %}" class="text-gray-400 hover:text-red-600 transition-colors">
                                                 <i class="fas fa-times-circle"></i>
                                             </a>
+                                            {% endif %}
                                         </div>
                                         {% endfor %}
                                     </div>
 
-                                    {% if shift.assignments.count < shift.max_staff %}
+                                    {% if not export_mode and shift.assignments.count < shift.max_staff %}
                                     <a href="{% url 'assign_staff' shift.id %}" class="w-full flex items-center justify-center py-1.5 border border-dashed border-gray-300 rounded text-xs font-medium text-gray-500 hover:bg-white hover:text-indigo-600 hover:border-indigo-400 transition-all">
                                         <i class="fas fa-plus mr-1"></i> Affecter
                                     </a>

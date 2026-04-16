@@ -240,3 +240,19 @@ class StaffLoan(models.Model):
     to_service = models.ForeignKey(Service, on_delete=models.CASCADE, related_name='loans_to')
     start_date = models.DateField()
     end_date = models.DateField()
+
+class NeedProfile(models.Model):
+    care_unit = models.ForeignKey(CareUnit, on_delete=models.CASCADE, related_name='need_profiles')
+    shift_type = models.ForeignKey(ShiftType, on_delete=models.CASCADE)
+    day_of_week = models.IntegerField(choices=[
+        (0, 'Lundi'), (1, 'Mardi'), (2, 'Mercredi'), (3, 'Jeudi'),
+        (4, 'Vendredi'), (5, 'Samedi'), (6, 'Dimanche')
+    ])
+    min_staff = models.IntegerField()
+    ideal_staff = models.IntegerField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ('care_unit', 'shift_type', 'day_of_week')
+
+    def __str__(self):
+        return f"Besoin {self.care_unit.name} - {self.shift_type.name} (Jour {self.day_of_week})"

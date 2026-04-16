@@ -14,6 +14,8 @@ urlpatterns = [
     
     # Planning
     path('planning/', views.PlanningGridView.as_view(), name='planning_grid'),
+    path('planning/generate/', views.generate_planning, name='generate_planning'),
+    path('planning/export/', views.export_planning_pdf, name='export_planning_pdf'),
     path('planning/assign/<int:shift_id>/', views.assign_staff, name='assign_staff'),
     path('planning/remove/<int:assignment_id>/', views.remove_assignment, name='remove_assignment'),
     

@@ -7,6 +7,7 @@ from datetime import timedelta, date
 from django.db.models import Prefetch
 from .models import Staff, Service, Shift, Absence, ShiftAssignment, CareUnit
 from .forms import StaffForm, AbsenceForm, ShiftAssignmentForm
+from .planner import AutoPlanner
 
 def dashboard(request):
     context = {
@@ -17,6 +18,27 @@ def dashboard(request):
         'active_absences': Absence.objects.filter(expected_end_date__gte=timezone.now().date(), start_date__lte=timezone.now().date()).count(),
     }
     return render(request, 'hospital/dashboard.html', context)
+
+def generate_planning(request):
+    """Déclenche la génération automatique du planning pour les 7 prochains jours."""
+    if request.method == 'POST':
+        start_date = date.today()
+        end_date = start_date + timedelta(days=7)
+        
+        planner = AutoPlanner(start_date, end_date)
+        results = planner.generate()
+        
+        if results['success'] > 0:
+            messages.success(request, f"Planning généré : {results['success']} affectations créées. Score de Qualité : {results['quality_score']}/100")
+        
+        if results['failed'] > 0:
+            messages.warning(request, f"Attention : {results['failed']} besoins n'ont pas pu être comblés.")
+            for error in results['errors'][:5]: # On affiche les 5 premières erreurs
+                messages.error(request, error)
+                
+        return redirect('planning_grid')
+    
+    return redirect('dashboard')
 
 # --- STAFF VIEWS ---
 class StaffListView(ListView):
@@ -102,11 +124,37 @@ def assign_staff(request, shift_id):
     
     return render(request, 'hospital/assign_form.html', {'form': form, 'shift': shift})
 
-def remove_assignment(request, assignment_id):
-    assignment = get_object_or_404(ShiftAssignment, pk=assignment_id)
-    try:
-        assignment.delete()
-        messages.success(request, "Affectation supprimée.")
-    except Exception as e:
-        messages.error(request, str(e))
-    return redirect('planning_grid')
+from django.http import HttpResponse
+from django.template.loader import get_template
+from xhtml2pdf import pisa
+import io
+
+def export_planning_pdf(request):
+    """Génère un export PDF du planning actuel."""
+    start_date = date.today()
+    days = [start_date + timedelta(days=i) for i in range(7)]
+    
+    units = CareUnit.objects.prefetch_related(
+        Prefetch('shifts', queryset=Shift.objects.filter(start_datetime__date__in=days).prefetch_related('assignments__staff'))
+    ).all()
+
+    context = {
+        'days': days,
+        'units': units,
+        'export_mode': True, # Pour adapter le template si besoin
+    }
+    
+    # Rendu du template
+    template = get_template('hospital/planning_grid.html')
+    html = template.render(context)
+    
+    # Création du PDF
+    result = io.BytesIO()
+    pdf = pisa.pisaDocument(io.BytesIO(html.encode("UTF-8")), result)
+    
+    if not pdf.err:
+        response = HttpResponse(result.getvalue(), content_type='application/pdf')
+        response['Content-Disposition'] = 'attachment; filename="planning_hospitalier.pdf"'
+        return response
+    
+    return HttpResponse("Erreur lors de la génération du PDF", status=500)

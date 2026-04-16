@@ -106,6 +106,18 @@
             </div>
             <p class="text-sm text-slate-500 group-hover:text-emerald-100 italic">Consulter la liste du personnel et gérer les compétences.</p>
         </a>
+
+        <!-- Génération Automatique -->
+        <form action="{% url 'generate_planning' %}" method="post" class="group p-6 bg-slate-50 border border-slate-200 rounded-xl hover:bg-violet-600 hover:border-violet-600 transition-all cursor-pointer" onclick="this.submit()">
+            {% csrf_token %}
+            <div class="flex items-center mb-4">
+                <div class="p-3 bg-white rounded-lg text-violet-600 group-hover:bg-violet-500 group-hover:text-white shadow-sm transition-all">
+                    <i class="fas fa-magic text-xl"></i>
+                </div>
+                <span class="ml-4 font-bold text-slate-900 group-hover:text-white">Planning Auto</span>
+            </div>
+            <p class="text-sm text-slate-500 group-hover:text-violet-100 italic">Générer intelligemment les affectations pour la semaine.</p>
+        </form>
     </div>
 </div>
 {% endblock %}

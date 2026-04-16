@@ -7,7 +7,7 @@ urlpatterns = [
     # Staff
     path('staff/', views.StaffListView.as_view(), name='staff_list'),
     path('staff/create/', views.StaffCreateView.as_view(), name='staff_create'),
-    path('staff/<int:pk>/edit/', views.StaffUpdateView.as_view(), name='staff_edit'),
+    path('staff/<int:pk>/edit/', views.StaffUpdateView.as_view(), name='staff_update'),
     
     # Services
     path('services/', views.service_list, name='service_list'),

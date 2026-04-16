@@ -1,47 +1,113 @@
 {% extends 'hospital/base.html' %}
 
-{% block header_title %}Déclarer une Absence{% endblock %}
+{% block title %}Déclarer une Absence{% endblock %}
+{% block header_title %}Suivi des Absences{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto">
-    <div class="bg-white shadow sm:rounded-lg border border-gray-200 overflow-hidden">
-        <div class="px-6 py-4 bg-slate-50 border-b">
-            <h3 class="text-lg font-bold text-slate-800">Détails de l'indisponibilité</h3>
-        </div>
-        <div class="p-8">
-            <form method="post" class="space-y-6">
-                {% csrf_token %}
+<div class="max-w-3xl mx-auto">
+    <div class="mb-8">
+        <a href="{% url 'absence_list' %}" class="inline-flex items-center text-sm font-bold text-slate-400 hover:text-amber-600 transition-colors group">
+            <i data-lucide="arrow-left" class="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            Retour à la liste
+        </a>
+        <h2 class="text-3xl font-black text-slate-900 tracking-tight mt-4">Déclarer une indisponibilité</h2>
+        <p class="text-slate-500 font-medium mt-2 text-sm">L'enregistrement d'une absence annulera automatiquement les gardes prévues sur cette période.</p>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-200 overflow-hidden">
+        <form method="post" class="p-8 md:p-12">
+            {% csrf_token %}
+            
+            <div class="space-y-8">
+                <!-- Choix du soignant -->
                 <div class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-bold text-slate-700">Soignant concerné</label>
-                        {{ form.staff }}
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold text-slate-700">Motif de l'absence</label>
-                        {{ form.absence_type }}
-                    </div>
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-bold text-slate-700">Date de début</label>
-                            {{ form.start_date }}
+                    <label for="{{ form.staff.id_for_label }}" class="block text-xs font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-2">
+                        Soignant Concerné
+                    </label>
+                    <div class="relative group">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-amber-500 transition-colors">
+                            <i data-lucide="user" class="w-5 h-5"></i>
                         </div>
-                        <div>
-                            <label class="block text-sm font-bold text-slate-700">Date de fin prévue</label>
-                            {{ form.expected_end_date }}
+                        <select name="{{ form.staff.name }}" id="{{ form.staff.id_for_label }}" class="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-slate-900 text-sm font-bold focus:ring-4 focus:ring-amber-500/10 focus:border-amber-500 outline-none transition-all appearance-none cursor-pointer">
+                            {% for choice in form.staff.field.choices %}
+                                <option value="{{ choice.0 }}" {% if form.staff.value == choice.0 %}selected{% endif %}>{{ choice.1 }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="chevron-down" class="w-4 h-4"></i>
                         </div>
-                    </div>
-                    <div class="flex items-center">
-                        {{ form.is_planned }}
-                        <label class="ml-2 block text-sm text-slate-700">Absence planifiée (congé, formation...)</label>
                     </div>
                 </div>
 
-                <div class="pt-5 border-t flex justify-end space-x-3">
-                    <a href="{% url 'absence_list' %}" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-gray-50 transition-all">Annuler</a>
-                    <button type="submit" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 transition-all">Enregistrer l'absence</button>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Type et Statut -->
+                    <div class="space-y-6">
+                        <div class="space-y-4">
+                            <label class="block text-xs font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-2">Nature de l'absence</label>
+                            <div class="grid grid-cols-1 gap-3">
+                                {{ form.absence_type }}
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                            {{ form.is_planned }}
+                            <label for="{{ form.is_planned.id_for_label }}" class="ml-3 text-sm font-bold text-slate-700">Absence planifiée à l'avance</label>
+                        </div>
+                    </div>
+
+                    <!-- Dates -->
+                    <div class="space-y-6">
+                        <label class="block text-xs font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-2">Période d'absence</label>
+                        
+                        <div class="space-y-4">
+                            <div class="space-y-2">
+                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-tight ml-1">Date de début</label>
+                                <input type="date" name="{{ form.start_date.name }}" value="{{ form.start_date.value|default:'' }}" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-sm font-bold focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all">
+                            </div>
+                            
+                            <div class="space-y-2">
+                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-tight ml-1">Date de fin prévue</label>
+                                <input type="date" name="{{ form.expected_end_date.name }}" value="{{ form.expected_end_date.value|default:'' }}" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-sm font-bold focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all">
+                            </div>
+                        </div>
+                    </div>
                 </div>
-            </form>
-        </div>
+            </div>
+
+            <div class="mt-12 pt-8 border-t border-slate-100 flex items-center justify-end space-x-4">
+                <button type="reset" class="px-6 py-3 text-sm font-bold text-slate-400 hover:text-slate-600 transition-colors">
+                    Annuler
+                </button>
+                <button type="submit" class="px-8 py-4 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold rounded-2xl shadow-xl shadow-amber-100 transition-all active:scale-95">
+                    <i data-lucide="check-circle" class="w-4 h-4 inline mr-2"></i>
+                    Confirmer l'absence
+                </button>
+            </div>
+        </form>
     </div>
 </div>
+
+<style>
+    /* Radio select styling for absence type */
+    #id_absence_type { list-style: none; padding: 0; }
+    #id_absence_type li { margin-bottom: 0.5rem; }
+    #id_absence_type label { 
+        display: block; 
+        padding: 0.75rem 1rem; 
+        background: #f8fafc; 
+        border: 1px solid #e2e8f0; 
+        border-radius: 0.75rem; 
+        font-size: 0.875rem; 
+        font-weight: 600; 
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    #id_absence_type input { display: none; }
+    #id_absence_type input:checked + label {
+        background: #fffbeb;
+        border-color: #f59e0b;
+        color: #b45309;
+        box-shadow: 0 4px 6px -1px rgba(245, 158, 11, 0.1);
+    }
+</style>
 {% endblock %}

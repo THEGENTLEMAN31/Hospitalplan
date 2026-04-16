@@ -1,56 +1,112 @@
 {% extends 'hospital/base.html' %}
 
-{% block header_title %}Fiche Soignant{% endblock %}
+{% block title %}{% if object %}Modifier{% else %}Nouveau{% endif %} Soignant{% endblock %}
+{% block header_title %}Gestion du Personnel{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto">
-    <div class="bg-white shadow sm:rounded-lg border border-gray-200 overflow-hidden">
-        <div class="px-6 py-4 bg-slate-50 border-b">
-            <h3 class="text-lg font-bold text-slate-800">Informations Personnelles et Compétences</h3>
-        </div>
-        <div class="p-8">
-            <form method="post" class="space-y-6">
-                {% csrf_token %}
-                <div class="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
-                    <div class="sm:col-span-3">
-                        <label class="block text-sm font-bold text-slate-700">Prénom</label>
-                        {{ form.first_name }}
-                    </div>
-                    <div class="sm:col-span-3">
-                        <label class="block text-sm font-bold text-slate-700">Nom</label>
-                        {{ form.last_name }}
-                    </div>
-                    <div class="sm:col-span-4">
-                        <label class="block text-sm font-bold text-slate-700">Email</label>
-                        {{ form.email }}
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-sm font-bold text-slate-700">Téléphone</label>
-                        {{ form.phone }}
-                    </div>
-                    <div class="sm:col-span-6">
-                        <label class="block text-sm font-bold text-slate-700">Rôles</label>
-                        {{ form.roles }}
-                        <p class="mt-1 text-xs text-slate-500 italic">Maintenez Ctrl pour sélectionner plusieurs rôles.</p>
-                    </div>
-                    <div class="sm:col-span-6">
-                        <label class="block text-sm font-bold text-slate-700">Spécialités</label>
-                        {{ form.specialties }}
-                    </div>
-                    <div class="sm:col-span-6">
-                        <div class="flex items-center">
-                            {{ form.is_active }}
-                            <label class="ml-2 block text-sm text-slate-700">Soignant actif</label>
+<div class="max-w-4xl mx-auto">
+    <div class="mb-8">
+        <a href="{% url 'staff_list' %}" class="inline-flex items-center text-sm font-bold text-slate-400 hover:text-medical-600 transition-colors group">
+            <i data-lucide="arrow-left" class="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            Retour à la liste
+        </a>
+        <h2 class="text-3xl font-black text-slate-900 tracking-tight mt-4">
+            {% if object %}Profil de {{ object.first_name }} {{ object.last_name }}{% else %}Ajouter un nouveau soignant{% endif %}
+        </h2>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-200 overflow-hidden">
+        <form method="post" class="p-8 md:p-12">
+            {% csrf_token %}
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Informations de base -->
+                <div class="space-y-6">
+                    <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-2">Informations de base</h3>
+                    
+                    {% for field in form %}
+                        {% if field.name in "first_name,last_name,email,phone,is_active" %}
+                        <div class="space-y-2">
+                            <label for="{{ field.id_for_label }}" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                                {{ field.label }}
+                            </label>
+                            {% if field.name == "is_active" %}
+                                <div class="flex items-center">
+                                    {{ field }}
+                                    <span class="ml-3 text-sm font-medium text-slate-600">Le soignant est actuellement en service</span>
+                                </div>
+                            {% else %}
+                                <div class="relative">
+                                    <input type="{{ field.field.widget.input_type|default:'text' }}" 
+                                           name="{{ field.name }}" 
+                                           id="{{ field.id_for_label }}"
+                                           value="{{ field.value|default:'' }}"
+                                           class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-sm font-medium focus:ring-2 focus:ring-medical-500 focus:border-medical-500 outline-none transition-all"
+                                           placeholder="{{ field.label }}">
+                                </div>
+                            {% endif %}
+                            {% if field.errors %}
+                                <p class="text-rose-500 text-[10px] font-bold">{{ field.errors.0 }}</p>
+                            {% endif %}
                         </div>
-                    </div>
+                        {% endif %}
+                    {% endfor %}
                 </div>
 
-                <div class="pt-5 border-t flex justify-end space-x-3">
-                    <a href="{% url 'staff_list' %}" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-gray-50 transition-all">Annuler</a>
-                    <button type="submit" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 transition-all">Enregistrer</button>
+                <!-- Compétences & Rôles -->
+                <div class="space-y-6">
+                    <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-2">Compétences & Organisation</h3>
+                    
+                    {% for field in form %}
+                        {% if field.name in "roles,specialties" %}
+                        <div class="space-y-2">
+                            <label for="{{ field.id_for_label }}" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                                {{ field.label }}
+                            </label>
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 max-h-48 overflow-y-auto">
+                                {{ field }}
+                            </div>
+                            <p class="text-[10px] text-slate-400 italic">Maintenez 'Ctrl' pour sélectionner plusieurs éléments.</p>
+                            {% if field.errors %}
+                                <p class="text-rose-500 text-[10px] font-bold">{{ field.errors.0 }}</p>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    {% endfor %}
                 </div>
-            </form>
-        </div>
+            </div>
+
+            <div class="mt-12 pt-8 border-t border-slate-100 flex items-center justify-end space-x-4">
+                <button type="reset" class="px-6 py-3 text-sm font-bold text-slate-400 hover:text-slate-600 transition-colors">
+                    Annuler
+                </button>
+                <button type="submit" class="px-8 py-3 bg-medical-600 hover:bg-medical-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-medical-100 transition-all active:scale-95">
+                    <i data-lucide="save" class="w-4 h-4 inline mr-2"></i>
+                    {% if object %}Enregistrer les modifications{% else %}Créer le profil{% endif %}
+                </button>
+            </div>
+        </form>
     </div>
 </div>
+
+<style>
+    /* Styling for Django multiple selection widgets */
+    select[multiple] {
+        width: 100%;
+        background: transparent;
+        border: none;
+        outline: none;
+        font-size: 0.875rem;
+    }
+    select[multiple] option {
+        padding: 0.5rem;
+        border-radius: 0.5rem;
+        margin-bottom: 0.25rem;
+        font-weight: 500;
+    }
+    select[multiple] option:checked {
+        background-color: #3b82f6 !important;
+        color: white;
+    }
+</style>
 {% endblock %}

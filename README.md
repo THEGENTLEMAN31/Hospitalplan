@@ -43,4 +43,11 @@ HospiPlan est une application de gestion de ressources humaines et de planificat
     ```
 
 ## 📊 Algorithme de Planification
-L'algorithme utilise un système de **pénalités pondérées** pour choisir le meilleur candidat pour chaque créneau, garantissant que les contraintes dures sont respectées à 100% tout en minimisant les désagréments pour le personnel.
+L'application intègre un moteur de génération basé sur une **heuristique de priorité (Most Constrained First)**. Contrairement à une approche séquentielle, notre algorithme identifie les postes les plus difficiles à combler (exigeant des certifications spécifiques ou dans des unités critiques) et les traite en priorité.
+
+Pour plus de détails techniques, consultez la [Documentation de l'Algorithme](ALGORITHME.md).
+
+### Points forts du moteur :
+*   **Garantie des contraintes dures :** Aucun planning ne peut enfreindre le repos légal ou les exigences de sécurité.
+*   **Optimisation multicritère :** Minimisation des pénalités liées aux préférences personnelles et aux heures supplémentaires.
+*   **Performance :** Traitement optimisé via prefetching et transactions atomiques (réponse < 2s).

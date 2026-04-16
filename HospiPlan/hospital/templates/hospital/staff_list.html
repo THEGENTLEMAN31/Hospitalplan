@@ -1,71 +1,90 @@
 {% extends 'hospital/base.html' %}
 
-{% block header_title %}Gestion du Personnel{% endblock %}
+{% block title %}Gestion du Personnel{% endblock %}
+{% block header_title %}Ressources Humaines{% endblock %}
 
 {% block content %}
-<div class="sm:flex sm:items-center sm:justify-between mb-8">
-    <div class="sm:flex-auto">
-        <p class="mt-2 text-sm text-slate-700">Liste exhaustive des soignants actifs et inactifs.</p>
+<div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div>
+        <h2 class="text-2xl font-black text-slate-900 tracking-tight">Annuaire des Soignants</h2>
+        <p class="text-slate-500 font-medium text-sm mt-1">Gérez les profils, les contrats et les certifications de votre équipe.</p>
     </div>
-    <div class="mt-4 sm:mt-0 sm:ml-16 sm:flex-none">
-        <a href="{% url 'staff_create' %}" class="inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all">
-            <i class="fas fa-plus mr-2"></i> Ajouter un soignant
-        </a>
-    </div>
+    <a href="{% url 'staff_create' %}" class="inline-flex items-center px-5 py-2.5 bg-medical-600 hover:bg-medical-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-medical-100 transition-all active:scale-95">
+        <i data-lucide="user-plus" class="w-4 h-4 mr-2"></i> Nouveau Soignant
+    </a>
 </div>
 
-<div class="bg-white shadow overflow-hidden sm:rounded-lg border border-gray-200">
-    <table class="min-w-full divide-y divide-gray-200">
-        <thead class="bg-slate-50">
-            <tr>
-                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Nom</th>
-                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Rôles</th>
-                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Spécialités</th>
-                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Statut</th>
-                <th class="px-6 py-3 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Actions</th>
-            </tr>
-        </thead>
-        <tbody class="bg-white divide-y divide-gray-200">
-            {% for staff in staff_members %}
-            <tr class="hover:bg-slate-50 transition-colors">
-                <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="flex items-center">
-                        <div class="flex-shrink-0 h-10 w-10 bg-indigo-100 rounded-full flex items-center justify-center">
-                            <span class="text-indigo-700 font-bold">{{ staff.first_name|slice:":1" }}{{ staff.last_name|slice:":1" }}</span>
+<div class="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-200 overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-50/50 border-b border-slate-200">
+                    <th class="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Soignant</th>
+                    <th class="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Contact</th>
+                    <th class="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Spécialités</th>
+                    <th class="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Statut</th>
+                    <th class="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for staff in staff_members %}
+                <tr class="group hover:bg-slate-50/50 transition-colors">
+                    <td class="p-5">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 rounded-xl bg-medical-100 flex items-center justify-center text-medical-700 font-black text-sm border-2 border-white shadow-sm mr-4 group-hover:scale-110 transition-transform">
+                                {{ staff.first_name|slice:":1" }}{{ staff.last_name|slice:":1" }}
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-900">{{ staff.first_name }} {{ staff.last_name }}</p>
+                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                    {% for role in staff.roles.all %}{{ role.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                                </p>
+                            </div>
                         </div>
-                        <div class="ml-4">
-                            <div class="text-sm font-bold text-slate-900">{{ staff.last_name }} {{ staff.first_name }}</div>
-                            <div class="text-xs text-slate-500">{{ staff.email }}</div>
+                    </td>
+                    <td class="p-5">
+                        <div class="space-y-1">
+                            <p class="text-xs font-medium text-slate-600 flex items-center">
+                                <i data-lucide="mail" class="w-3 h-3 mr-2 text-slate-400"></i> {{ staff.email }}
+                            </p>
+                            {% if staff.phone %}
+                            <p class="text-xs font-medium text-slate-600 flex items-center">
+                                <i data-lucide="phone" class="w-3 h-3 mr-2 text-slate-400"></i> {{ staff.phone }}
+                            </p>
+                            {% endif %}
                         </div>
-                    </div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                    {% for role in staff.roles.all %}
-                        <span class="px-2 py-1 text-[10px] font-bold bg-slate-100 text-slate-700 rounded-full mr-1">{{ role.name }}</span>
-                    {% endfor %}
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                    {% for spec in staff.specialties.all %}
-                        <span class="px-2 py-1 text-[10px] font-bold bg-blue-50 text-blue-700 rounded-full mr-1">{{ spec.name }}</span>
-                    {% endfor %}
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm">
-                    {% if staff.is_active %}
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                            Actif
+                    </td>
+                    <td class="p-5">
+                        <div class="flex flex-wrap gap-1.5">
+                            {% for specialty in staff.specialties.all %}
+                            <span class="px-2 py-0.5 bg-slate-100 text-slate-600 text-[9px] font-black rounded-full uppercase tracking-tighter">
+                                {{ specialty.name }}
+                            </span>
+                            {% empty %}
+                            <span class="text-[10px] italic text-slate-300">Aucune spécialité</span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td class="p-5 text-center">
+                        {% if staff.is_active %}
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 uppercase tracking-widest">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-2"></span> Actif
                         </span>
-                    {% else %}
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                            Inactif
+                        {% else %}
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-100 text-slate-500 uppercase tracking-widest">
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-400 mr-2"></span> Inactif
                         </span>
-                    {% endif %}
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <a href="{% url 'staff_edit' staff.id %}" class="text-indigo-600 hover:text-indigo-900"><i class="fas fa-edit"></i> Modifier</a>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+                        {% endif %}
+                    </td>
+                    <td class="p-5 text-right">
+                        <a href="{% url 'staff_update' staff.id %}" class="inline-flex items-center p-2 text-slate-400 hover:text-medical-600 hover:bg-medical-50 rounded-lg transition-all">
+                            <i data-lucide="edit-3" class="w-4 h-4"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 {% endblock %}

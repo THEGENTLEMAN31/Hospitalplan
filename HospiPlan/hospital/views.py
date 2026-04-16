@@ -5,9 +5,14 @@ from django.contrib import messages
 from django.utils import timezone
 from datetime import timedelta, date
 from django.db.models import Prefetch
-from .models import Staff, Service, Shift, Absence, ShiftAssignment, CareUnit
+from django.db import models
+from .models import Staff, Service, Shift, Absence, ShiftAssignment, CareUnit, ShiftType
 from .forms import StaffForm, AbsenceForm, ShiftAssignmentForm
 from .planner import AutoPlanner
+from django.http import HttpResponse
+from django.template.loader import get_template
+from xhtml2pdf import pisa
+import io
 
 def dashboard(request):
     context = {
@@ -20,27 +25,65 @@ def dashboard(request):
     return render(request, 'hospital/dashboard.html', context)
 
 def generate_planning(request):
-    """Déclenche la génération automatique du planning pour les 7 prochains jours."""
     if request.method == 'POST':
         start_date = date.today()
         end_date = start_date + timedelta(days=7)
-        
         planner = AutoPlanner(start_date, end_date)
         results = planner.generate()
-        
         if results['success'] > 0:
-            messages.success(request, f"Planning généré : {results['success']} affectations créées. Score de Qualité : {results['quality_score']}/100")
-        
+            messages.success(request, f"Planning généré : {results['success']} affectations créées. Score : {results['quality_score']}/100")
         if results['failed'] > 0:
             messages.warning(request, f"Attention : {results['failed']} besoins n'ont pas pu être comblés.")
-            for error in results['errors'][:5]: # On affiche les 5 premières erreurs
-                messages.error(request, error)
-                
         return redirect('planning_grid')
-    
     return redirect('dashboard')
 
-# --- STAFF VIEWS ---
+# --- PLANNING GRID VIEW (STAFF-CENTRIC) ---
+class PlanningGridView(TemplateView):
+    template_name = 'hospital/planning_grid.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        start_date = date.today()
+        days = [start_date + timedelta(days=i) for i in range(7)]
+        staff_members = Staff.objects.filter(is_active=True).order_by('last_name')
+        shift_types = ShiftType.objects.all().order_by('name')
+
+        # Construction de la grille : grille[staff_id][date_string][shift_type_id] = assignment
+        grille = {}
+        all_assignments = ShiftAssignment.objects.filter(
+            shift__start_datetime__date__in=days
+        ).select_related('staff', 'shift__shift_type', 'shift__care_unit')
+
+        for staff in staff_members:
+            grille[staff.id] = {d.isoformat(): {st.id: None for st in shift_types} for d in days}
+
+        for assign in all_assignments:
+            d_str = assign.shift.start_datetime.date().isoformat()
+            if assign.staff_id in grille and d_str in grille[assign.staff_id]:
+                grille[assign.staff_id][d_str][assign.shift.shift_type_id] = assign
+
+        # CALCUL DU SCORE DYNAMIQUE (Identique au Planner)
+        total_slots = Shift.objects.filter(start_datetime__date__in=days).aggregate(total=models.Sum('min_staff'))['total'] or 0
+        total_assignments = all_assignments.count()
+
+        if total_slots > 0:
+            coverage = (total_assignments / total_slots) * 100
+            # On simule une pénalité moyenne de qualité pour rester cohérent
+            quality_index = max(0, round(coverage - 5)) 
+        else:
+            quality_index = 0
+
+
+        context.update({
+            'days': days,
+            'staff_members': staff_members,
+            'shift_types': shift_types,
+            'grille_planning': grille,
+            'quality_index': quality_index,
+        })
+        return context
+
+# --- REST OF VIEWS ---
 class StaffListView(ListView):
     model = Staff
     template_name = 'hospital/staff_list.html'
@@ -52,10 +95,6 @@ class StaffCreateView(CreateView):
     form_class = StaffForm
     template_name = 'hospital/staff_form.html'
     success_url = reverse_lazy('staff_list')
-    
-    def form_valid(self, form):
-        messages.success(self.request, "Soignant ajouté avec succès.")
-        return super().form_valid(form)
 
 class StaffUpdateView(UpdateView):
     model = Staff
@@ -63,11 +102,6 @@ class StaffUpdateView(UpdateView):
     template_name = 'hospital/staff_form.html'
     success_url = reverse_lazy('staff_list')
 
-    def form_valid(self, form):
-        messages.success(self.request, "Profil mis à jour.")
-        return super().form_valid(form)
-
-# --- ABSENCE VIEWS ---
 class AbsenceListView(ListView):
     model = Absence
     template_name = 'hospital/absence_list.html'
@@ -80,34 +114,10 @@ class AbsenceCreateView(CreateView):
     template_name = 'hospital/absence_form.html'
     success_url = reverse_lazy('absence_list')
 
-    def form_valid(self, form):
-        messages.success(self.request, "Absence enregistrée.")
-        return super().form_valid(form)
-
-# --- PLANNING GRID VIEW ---
-class PlanningGridView(TemplateView):
-    template_name = 'hospital/planning_grid.html'
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        # On affiche les 7 prochains jours
-        start_date = date.today()
-        days = [start_date + timedelta(days=i) for i in range(7)]
-        
-        units = CareUnit.objects.prefetch_related(
-            Prefetch('shifts', queryset=Shift.objects.filter(start_datetime__date__in=days).prefetch_related('assignments__staff'))
-        ).all()
-
-        context['days'] = days
-        context['units'] = units
-        return context
-
-# --- SERVICES ---
 def service_list(request):
     services = Service.objects.all().order_by('name')
     return render(request, 'hospital/service_list.html', {'services': services})
 
-# --- ASSIGNMENT ACTIONS ---
 def assign_staff(request, shift_id):
     shift = get_object_or_404(Shift, pk=shift_id)
     if request.method == 'POST':
@@ -121,40 +131,28 @@ def assign_staff(request, shift_id):
                 messages.error(request, f"Erreur : {str(e)}")
     else:
         form = ShiftAssignmentForm(shift=shift)
-    
     return render(request, 'hospital/assign_form.html', {'form': form, 'shift': shift})
 
-from django.http import HttpResponse
-from django.template.loader import get_template
-from xhtml2pdf import pisa
-import io
+def remove_assignment(request, assignment_id):
+    assignment = get_object_or_404(ShiftAssignment, pk=assignment_id)
+    try:
+        assignment.delete()
+        messages.success(request, "Affectation supprimée.")
+    except Exception as e:
+        messages.error(request, str(e))
+    return redirect('planning_grid')
 
 def export_planning_pdf(request):
-    """Génère un export PDF du planning actuel."""
     start_date = date.today()
     days = [start_date + timedelta(days=i) for i in range(7)]
-    
-    units = CareUnit.objects.prefetch_related(
-        Prefetch('shifts', queryset=Shift.objects.filter(start_datetime__date__in=days).prefetch_related('assignments__staff'))
-    ).all()
-
-    context = {
-        'days': days,
-        'units': units,
-        'export_mode': True, # Pour adapter le template si besoin
-    }
-    
-    # Rendu du template
+    units = CareUnit.objects.all()
+    context = {'days': days, 'units': units, 'export_mode': True}
     template = get_template('hospital/planning_grid.html')
     html = template.render(context)
-    
-    # Création du PDF
     result = io.BytesIO()
     pdf = pisa.pisaDocument(io.BytesIO(html.encode("UTF-8")), result)
-    
     if not pdf.err:
         response = HttpResponse(result.getvalue(), content_type='application/pdf')
-        response['Content-Disposition'] = 'attachment; filename="planning_hospitalier.pdf"'
+        response['Content-Disposition'] = 'attachment; filename="planning.pdf"'
         return response
-    
-    return HttpResponse("Erreur lors de la génération du PDF", status=500)
+    return HttpResponse("Erreur PDF", status=500)

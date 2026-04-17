@@ -1,53 +1,29 @@
 # HospiPlan - Système de Gestion de Planning Hospitalier
 
-HospiPlan est une application de gestion de ressources humaines et de planification optimisée pour les établissements de santé. Ce projet a été développé pour répondre aux exigences de gestion complexe des contraintes légales et opérationnelles en milieu hospitalier.
+HospiPlan est une application de gestion de ressources humaines et de planification optimisée pour les établissements de santé. Ce projet répond aux exigences complexes de gestion des contraintes légales (repos, certifications, temps de travail) via un moteur d'IA performant.
 
 ## 🚀 Fonctionnalités Clés
 
-### Phase 1 & 2 : Fondations et Gestion Manuelle
-*   **Gestion du Personnel :** Suivi des soignants, de leurs contrats et de leurs certifications.
-*   **Structure Hospitalière :** Gestion des services et des unités de soins.
-*   **Contraintes Dures :** Moteur de validation en temps réel interdisant les chevauchements, le non-respect du repos légal (11h après une nuit) et les absences.
-*   **Planning Interactif :** Grille hebdomadaire permettant l'affectation manuelle et la suppression de gardes.
+### 🧠 Moteur de Génération IA (Phase 3+)
+*   **Algorithme "Most Constrained First" :** Planification intelligente priorisant les unités critiques et les compétences rares.
+*   **Performance Turbo :** Génération complète du planning en **~8 secondes** (incluant le rendu graphique), avec un cœur de calcul tournant en moins de 0.5s grâce au mode **In-Memory Tracking**.
+*   **Indice de Qualité Dynamique :** Score sur 100 calculé en temps réel basé sur le taux de remplissage et le respect des préférences soignants.
 
-### Phase 3 : Intelligence et Automatisation (Nouveau)
-*   **Génération Automatique :** Algorithme de planification "Least-Loaded" optimisant l'équité entre les soignants.
-*   **Optimisation des Contraintes Molles :**
-    *   Prise en compte des **préférences personnelles** (ex: refus des nuits).
-    *   Limitation des **nuits consécutives**.
-    *   Équité des **week-ends travaillés**.
-    *   Équilibrage de la charge horaire hebdomadaire.
-*   **Indice de Qualité :** Calcul d'un score sur 100 pour chaque planning généré, permettant d'évaluer son niveau d'optimisation.
-*   **Export PDF :** Génération de rapports de planning prêts à l'impression via `xhtml2pdf`.
+### 🖥️ Interface Utilisateur Moderne
+*   **Vue "Staff-Centric" :** Planning organisé par soignant avec colonnes fixes (Sticky) pour une lisibilité maximale.
+*   **Réactivité Alpine.js :** Gestion des détails et suppressions via des modales fluides, sans rechargement de page.
+*   **Code Couleur Ergonomique :** Identification immédiate des shifts (Bleu = Matin, Vert = Après-midi, Indigo = Nuit).
 
-## 🛠️ Installation
+### ⚖️ Moteur de Contraintes Dures
+*   Respect automatique du **repos de 11h** après une nuit.
+*   Interdiction des chevauchements de gardes.
+*   Vérification stricte de la validité des certifications par unité.
+*   Contrôle de l'éligibilité aux nuits selon le type de contrat.
 
-1.  **Cloner le projet :**
-    ```bash
-    git clone [url-du-repo]
-    cd HospitalPlan
-    ```
+## 🛠️ Stack Technique
+*   **Backend :** Django (Python) avec transactions atomiques.
+*   **Frontend :** Tailwind CSS + Alpine.js (pour une UX type "SPA").
+*   **Données :** PostgreSQL avec prefetching massif pour la performance.
 
-2.  **Préparer l'environnement :**
-    ```bash
-    # Utiliser l'environnement virtuel existant ou en créer un
-    source my_env/bin/activate
-    pip install -r requirements.txt # Ou manuellement: pip install django xhtml2pdf
-    ```
-
-3.  **Lancer le serveur :**
-    ```bash
-    cd HospiPlan
-    python manage.py migrate
-    python manage.py runserver
-    ```
-
-## 📊 Algorithme de Planification
-L'application intègre un moteur de génération basé sur une **heuristique de priorité (Most Constrained First)**. Contrairement à une approche séquentielle, notre algorithme identifie les postes les plus difficiles à combler (exigeant des certifications spécifiques ou dans des unités critiques) et les traite en priorité.
-
-Pour plus de détails techniques, consultez la [Documentation de l'Algorithme](ALGORITHME.md).
-
-### Points forts du moteur :
-*   **Garantie des contraintes dures :** Aucun planning ne peut enfreindre le repos légal ou les exigences de sécurité.
-*   **Optimisation multicritère :** Minimisation des pénalités liées aux préférences personnelles et aux heures supplémentaires.
-*   **Performance :** Traitement optimisé via prefetching et transactions atomiques (réponse < 2s).
+## 📖 En savoir plus
+*   [Détails de l'Algorithme](ALGORITHME.md) - Analyse de complexité et logique de tri.

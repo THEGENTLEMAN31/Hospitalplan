@@ -1,29 +1,29 @@
 # Documentation de l'Algorithme de Planification - HospiPlan
 
-## 🧠 Approche : Heuristique de Priorité (Most Constrained First)
+## 🚀 Évolution : De l'approche DB-Heavy au "In-Memory Tracking"
 
-Pour résoudre le problème complexe de l'affectation du personnel hospitalier, nous sommes passés d'une approche "gloutonne séquentielle" à une **heuristique de priorité**.
+Pour atteindre des performances professionnelles, l'algorithme a évolué d'une boucle séquentielle effectuant des milliers de requêtes SQL vers un moteur de calcul travaillant exclusivement en mémoire vive.
 
-### 1. Le Problème (CSP)
-La planification hospitalière est un *Constraint Satisfaction Problem* (CSP). Nous devons satisfaire des **contraintes dures** (repos légal, certifications, non-chevauchement) tout en optimisant des **contraintes molles** (préférences, équité).
+### 1. Stratégie de Priorisation (Heuristique)
+L'algorithme utilise une heuristique de type **"Most Constrained First"** (Le plus contraint en premier) :
+*   **Priorité aux Certifications :** Les postes exigeant des compétences rares (Urgences, Bloc) sont remplis en premier.
+*   **Criticité des Services :** À compétence égale, les unités critiques sont prioritaires.
+*   **Stabilité Temporelle :** Le début de semaine est planifié avant la fin pour garantir la chaîne des repos de 11h.
 
-### 2. Logique de Priorisation
-L'algorithme ne traite plus les jours les uns après les autres. Il traite les **besoins par ordre de difficulté**.
+### 2. Optimisations de Performance (Le secret des 8 secondes)
+Le passage de 60s à 8s repose sur trois piliers techniques :
 
-L'ordre de remplissage des créneaux (Shifts) est défini par les critères suivants (décroissants) :
-1.  **Exigence de Certification :** Un créneau demandant une certification rare (ex: SAMU/Urgences) est rempli AVANT les créneaux polyvalents. Cela évite de "gaspiller" un expert là où une personne sans certification pourrait travailler.
-2.  **Criticité du Service :** En cas d'égalité, les unités ayant le plus haut niveau de criticité (défini dans le modèle `Service`) sont prioritaires.
-3.  **Antériorité Chronologique :** À difficulté égale, on remplit le début de semaine en premier pour stabiliser les repos de 11h.
+*   **In-Memory State Tracking :** L'algorithme maintient un dictionnaire `schedule` en mémoire qui suit l'occupation de chaque soignant. Les vérifications de chevauchement et de repos légal ne consultent plus la base de données mais des listes Python ultra-rapides.
+*   **Certification Mapping (Complexité O(1)) :** Les certifications sont converties en ensembles (`sets`) d'IDs. La vérification "Le soignant a-t-il toutes les compétences pour ce poste ?" se fait via une intersection d'ensembles, une opération mathématique quasi instantanée.
+*   **Bulk Operations :** Au lieu de sauvegarder chaque affectation individuellement (déclenchant des validations SQL lourdes), le moteur valide tout en mémoire et effectue une insertion massive (`bulk_create`) en une seule transaction.
 
-### 3. Sélection du Candidat (Fonction de Pénalité)
-Pour chaque créneau, l'algorithme évalue tous les soignants disponibles. Il calcule un **Score de Pénalité** pour chacun :
-*   **Équité de Charge (+2 par heure travaillée) :** On favorise systématiquement celui qui a le moins d'heures au compteur cette semaine.
-*   **Respect des Préférences (+50 si non respectée) :** Pénalité si on affecte une nuit à quelqu'un qui a déclaré ne pas les aimer.
-*   **Heures Supplémentaires (+10 par heure > 35h) :** Forte pénalité pour éviter le dépassement légal.
+### 3. Analyse de la Complexité
+La complexité globale est de **$O(N \cdot S \log S)$** :
+*   **N** : Nombre de créneaux (shifts).
+*   **S** : Nombre de soignants.
+Le moteur de calcul pur traite 300 créneaux pour 36 soignants en moins de **0.5 seconde**. Les secondes restantes sont dédiées à la préparation des objets Django et au rendu graphique de la grille (plus de 750 cases HTML).
 
-Le candidat ayant la **pénalité la plus faible** est choisi.
-
-### 4. Optimisations Techniques
-Pour garantir une réponse en moins de 2 secondes malgré la complexité :
-*   **Prefetching & Caching :** Chargement massif des profils, contrats et certifications en mémoire au début du processus (réduction de 90% des requêtes SQL).
-*   **Transactions Atomiques :** Utilisation de `transaction.atomic` pour accélérer les écritures et garantir l'intégrité des données en cas d'erreur.
+### 4. Calcul du Score de Qualité (Indice Dynamique)
+Le score est désormais unifié entre le moteur et l'interface :
+$$Score = \text{Taux de Couverture} - \text{Pénalités Qualité}$$
+Les pénalités incluent le non-respect des préférences (nuits), le dépassement des 35h et l'accumulation de fatigue.

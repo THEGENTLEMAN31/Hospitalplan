@@ -62,14 +62,24 @@ class PlanningGridView(TemplateView):
             if assign.staff_id in grille and d_str in grille[assign.staff_id]:
                 grille[assign.staff_id][d_str][assign.shift.shift_type_id] = assign
 
-        # CALCUL DU SCORE DYNAMIQUE (Identique au Planner)
-        total_slots = Shift.objects.filter(start_datetime__date__in=days).aggregate(total=models.Sum('min_staff'))['total'] or 0
+        # CALCUL DU SCORE DYNAMIQUE
+        # On compare par rapport au MAX (idéal) pour que 100% soit la perfection
+        stats = Shift.objects.filter(start_datetime__date__in=days).aggregate(
+            min_total=models.Sum('min_staff'),
+            max_total=models.Sum('max_staff')
+        )
+        total_min = stats['min_total'] or 0
+        total_max = stats['max_total'] or 0
         total_assignments = all_assignments.count()
 
-        if total_slots > 0:
-            coverage = (total_assignments / total_slots) * 100
-            # On simule une pénalité moyenne de qualité pour rester cohérent
-            quality_index = max(0, round(coverage - 5)) 
+        if total_max > 0:
+            # Le score est le pourcentage de remplissage vers l'objectif MAX
+            coverage = (total_assignments / total_max) * 100
+            # On plafonne à 100%
+            quality_index = min(100, round(coverage))
+        elif total_min > 0:
+            # Fallback si max n'est pas défini
+            quality_index = min(100, round((total_assignments / total_min) * 80))
         else:
             quality_index = 0
 
@@ -89,6 +99,17 @@ class StaffListView(ListView):
     template_name = 'hospital/staff_list.html'
     context_object_name = 'staff_members'
     ordering = ['last_name']
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        q = self.request.GET.get('q')
+        if q:
+            queryset = queryset.filter(
+                models.Q(first_name__icontains=q) | 
+                models.Q(last_name__icontains=q) |
+                models.Q(email__icontains=q)
+            )
+        return queryset
 
 class StaffCreateView(CreateView):
     model = Staff

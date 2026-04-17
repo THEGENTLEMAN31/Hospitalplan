@@ -11,8 +11,9 @@
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
     {% for service in services %}
-    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col hover:shadow-xl transition-all">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col hover:shadow-xl transition-all" x-data="{ expanded: false }">
         <div class="p-6 md:p-8 border-b border-slate-100 bg-slate-50/50">
+            <!-- ... (tête de carte identique) ... -->
             <div class="flex items-center justify-between mb-4">
                 <div class="p-3 bg-medical-100 text-medical-700 rounded-2xl">
                     <i data-lucide="hospital" class="w-6 h-6"></i>
@@ -33,7 +34,7 @@
         </div>
         
         <div class="p-6 md:p-8 flex-1 space-y-6">
-            <div>
+            <div x-show="!expanded" x-transition>
                 <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Unités de Soins</h4>
                 <div class="space-y-3">
                     {% for unit in service.units.all %}
@@ -42,11 +43,43 @@
                             <div class="w-2 h-2 rounded-full bg-medical-400 mr-3"></div>
                             <span class="text-sm font-bold text-slate-700">{{ unit.name }}</span>
                         </div>
-                        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300 group-hover:text-medical-500 transition-colors"></i>
+                        <span class="text-[10px] font-bold text-slate-400">{{ unit.careunitshiftneed_set.count }} Besoins/jour</span>
                     </div>
                     {% empty %}
                     <p class="text-xs italic text-slate-400">Aucune unité rattachée.</p>
                     {% endfor %}
+                </div>
+            </div>
+
+            <!-- Contenu étendu (Détails) -->
+            <div x-show="expanded" x-transition x-cloak class="space-y-6">
+                <div>
+                    <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Informations de Contact</h4>
+                    <div class="p-4 bg-medical-50 rounded-2xl border border-medical-100">
+                        <p class="text-xs font-bold text-medical-800">Email du Service :</p>
+                        <p class="text-sm font-medium text-medical-600 mt-0.5">{% if service.manager %}{{ service.manager.email }}{% else %}contact-{{ service.name|slugify }}@hospital.com{% endif %}</p>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Statistiques de Charge</h4>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                            <p class="text-[10px] font-black text-slate-400 uppercase">Total Lits</p>
+                            <p class="text-lg font-black text-slate-900">{{ service.bed_capacity }}</p>
+                        </div>
+                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                            <p class="text-[10px] font-black text-slate-400 uppercase">Unités</p>
+                            <p class="text-lg font-black text-slate-900">{{ service.units.count }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-amber-50 rounded-2xl border border-amber-100 flex items-start">
+                    <i data-lucide="info" class="w-4 h-4 text-amber-600 mr-3 mt-0.5"></i>
+                    <p class="text-[11px] font-medium text-amber-800 leading-relaxed">
+                        Ce service nécessite des certifications spécifiques en <strong>{{ service.name }}</strong> pour tout le personnel assigné.
+                    </p>
                 </div>
             </div>
 
@@ -56,8 +89,9 @@
                     <span class="text-sm font-bold text-slate-900">{{ service.bed_capacity }}</span>
                     <span class="text-xs font-medium text-slate-400 ml-1.5">Lits total</span>
                 </div>
-                <button class="text-sm font-bold text-medical-600 hover:text-medical-700 transition-colors">
-                    Détails
+                <button @click="expanded = !expanded" class="text-sm font-bold text-medical-600 hover:text-medical-700 transition-colors flex items-center">
+                    <span x-text="expanded ? 'Réduire' : 'Détails'"></span>
+                    <i data-lucide="chevron-down" class="ml-2 w-4 h-4 transition-transform" :class="expanded ? 'rotate-180' : ''"></i>
                 </button>
             </div>
         </div>

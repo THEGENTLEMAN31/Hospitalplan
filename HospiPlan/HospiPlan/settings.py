@@ -30,7 +30,12 @@ SECRET_KEY = 'django-insecure-z*pc6_&xg+=zvop!n#tz8tmmok*4^&cypk_2oi80wr)@y7!lz3
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
+
+CSRF_TRUSTED_ORIGINS = [
+    'https://*.loca.lt',
+    'http://*.loca.lt',
+]
 
 
 # Application definition
